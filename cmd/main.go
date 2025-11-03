@@ -1,25 +1,12 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
-	"io"
+	"learn/http/internal/request"
 	"log"
+	"log/slog"
 	"net"
 )
-
-func getLinesChannel(f io.ReadCloser) <-chan string {
-	lines := make(chan string)
-	go func() {
-		defer f.Close()
-		defer close(lines)
-		scanner := bufio.NewScanner(f)
-		for scanner.Scan() {
-			lines <- scanner.Text()
-		}
-	}()
-	return lines
-}
 
 func main() {
 	l, err := net.Listen("tcp", ":42069")
@@ -31,10 +18,13 @@ func main() {
 		if err != nil {
 			log.Panicln(err)
 		}
-		lines := getLinesChannel(conn)
-		for line := range lines {
-			fmt.Println(line)
+		request, err := request.RequestFromReader(conn)
+		if err != nil {
+			slog.Error("Error", "error", err)
 		}
+		fmt.Printf("Request line:\n")
+		fmt.Printf("- Method: %s\n", request.RequestLine.Method)
+		fmt.Printf("- Target: %s\n", request.RequestLine.RequestTarget)
+		fmt.Printf("- Version: %s\n", request.RequestLine.HttpVersion)
 	}
-
 }
