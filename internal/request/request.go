@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"learn/http/internal/headers"
 	"strings"
 )
 
 type Request struct {
 	RequestLine RequestLine
 	state       requestState
+	Headers     headers.Headers
 }
 
 type RequestLine struct {
@@ -24,6 +26,7 @@ type requestState int
 const (
 	StateInit requestState = iota
 	StateDone
+	StateParsingHeaders
 )
 
 const crlf = "\r\n"
@@ -43,10 +46,22 @@ func (r *Request) parse(data []byte) (int, error) {
 			return 0, nil
 		}
 		r.RequestLine = *requestLine
-		r.state = StateDone
+		r.state = StateParsingHeaders
 		return n, nil
 	case StateDone:
 		return 0, fmt.Errorf("error: trying to read in done state")
+	case StateParsingHeaders:
+		n, done, err := r.Headers.Parse(data)
+		if err != nil {
+			return 0, err
+		}
+		if n == 0 {
+			return 0, nil
+		}
+		if done {
+			r.state = StateDone
+		}
+		return n, nil
 	default:
 		return 0, fmt.Errorf("unkown state")
 	}
@@ -56,7 +71,8 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 	buff := make([]byte, 1024)
 	readToIdx := 0
 	req := &Request{
-		state: StateInit,
+		state:   StateInit,
+		Headers: *headers.NewHeaders(),
 	}
 	for !req.done() {
 		n, err := reader.Read(buff[readToIdx:])
@@ -82,14 +98,14 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 func parseRequestLine(data []byte) (*RequestLine, int, error) {
 	idx := bytes.Index(data, []byte(crlf))
 	if idx == -1 {
-		return nil, 0,nil
+		return nil, 0, nil
 	}
 	requestLineText := string(data[:idx])
 	requestLine, err := requestLineFromString(requestLineText)
 	if err != nil {
 		return nil, 0, err
 	}
-	return requestLine, idx +len(crlf), nil
+	return requestLine, idx + len(crlf), nil
 }
 
 func requestLineFromString(str string) (*RequestLine, error) {
