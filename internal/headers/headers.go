@@ -17,15 +17,16 @@ type Headers struct {
 
 func (h *Headers) Set(key, val string) {
 	name := strings.ToLower(key)
-	if existing := h.Get(key); existing != "" {
+	if existing,_ := h.Get(key); existing != "" {
 		h.headers[name] = fmt.Sprintf("%s, %s", existing, val)
 		return
 	}
 	h.headers[name] = val
 }
 
-func (h *Headers) Get(key string) string {
-	return h.headers[strings.ToLower(key)]
+func (h *Headers) Get(key string) (string,bool) {
+	v,ok := h.headers[strings.ToLower(key)]
+	return v,ok
 }
 func (h *Headers) ForEach(cb func(k, v string)) {
 	for k, v := range h.headers {

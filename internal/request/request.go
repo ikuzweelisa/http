@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"learn/http/internal/headers"
+	"strconv"
 	"strings"
 )
 
@@ -13,6 +14,8 @@ type Request struct {
 	RequestLine RequestLine
 	state       requestState
 	Headers     headers.Headers
+	Body        []byte
+	bodyRead    int
 }
 
 type RequestLine struct {
@@ -27,6 +30,7 @@ const (
 	StateInit requestState = iota
 	StateDone
 	StateParsingHeaders
+	StateParsingBody
 )
 
 const crlf = "\r\n"
@@ -71,9 +75,30 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 			return 0, err
 		}
 		if done {
-			r.state = StateDone
+			r.state = StateParsingBody
 		}
 		return n, nil
+	case StateParsingBody:
+		contentLenght, ok := r.Headers.Get("Content-Length")
+		if !ok {
+			r.state = StateDone
+			return len(data), nil
+		}
+		lenght, err := strconv.Atoi(contentLenght)
+		if err != nil {
+			return 0, fmt.Errorf("malformed Content-Length: %s", err)
+		}
+
+		r.Body = append(r.Body, data...)
+		r.bodyRead += len(data)
+		if r.bodyRead > lenght {
+			return 0, fmt.Errorf("Content-Length too large")
+		}
+		if r.bodyRead == lenght {
+			r.state = StateDone
+		}
+		return len(data), nil
+
 	default:
 		return 0, fmt.Errorf("unkown state")
 	}
@@ -83,6 +108,7 @@ func NewRequest() *Request {
 	return &Request{
 		state:   StateInit,
 		Headers: headers.NewHeaders(),
+		Body:    make([]byte, 0),
 	}
 }
 

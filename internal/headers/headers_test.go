@@ -14,7 +14,9 @@ func TestHeadersParse(t *testing.T) {
 	n, done, err := headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:42069", headers.Get("Host"))
+	v, ok := headers.Get("Host")
+	assert.Equal(t, "localhost:42069", v)
+	assert.True(t, ok)
 	assert.Equal(t, 23, n)
 	assert.False(t, done)
 
@@ -22,7 +24,9 @@ func TestHeadersParse(t *testing.T) {
 	data = []byte("Content-Type: application/json \r\n\r\n")
 	_, done, err = headers.Parse(data)
 	require.NoError(t, err)
-	assert.Equal(t, "application/json", headers.Get("content-type"))
+	v, ok = headers.Get("content-type")
+	assert.Equal(t, "application/json", v)
+	assert.True(t, ok)
 	assert.False(t, done)
 
 	// Test: Valid single header with extra whitespace
@@ -31,7 +35,9 @@ func TestHeadersParse(t *testing.T) {
 	n, done, err = headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:42069", headers.Get("Host"))
+	v, ok = headers.Get("Host")
+	assert.Equal(t, "localhost:42069", v)
+	assert.True(t, ok)
 	assert.Equal(t, 57, n)
 	assert.False(t, done)
 
@@ -66,5 +72,7 @@ func TestHeadersParse(t *testing.T) {
 	headers.Set("Host", "localhost:3000")
 	headers.Set("Host", "localhost:5000")
 	headers.Set("Host", "localhost:8080")
-	assert.Equal(t, "localhost:3000, localhost:5000, localhost:8080", headers.Get("host"))
+	v, ok = headers.Get("host")
+	assert.Equal(t, "localhost:3000, localhost:5000, localhost:8080", v)
+	assert.True(t, ok)
 }
