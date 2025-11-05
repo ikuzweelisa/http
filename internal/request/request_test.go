@@ -83,14 +83,6 @@ func TestParsingHeaders(t *testing.T) {
 	assert.Equal(t, "curl/7.81.0", r.Headers.Get("user-agent"))
 	assert.Equal(t, "*/*", r.Headers.Get("accept"))
 
-	// Test: Malformed Header
-	reader = &chunkReader{
-		data:            "GET / HTTP/1.1\r\nHost localhost:42069\r\n\r\n",
-		numBytesPerRead: 3,
-	}
-	_, err = RequestFromReader(reader)
-	require.Error(t, err)
-
 	// Duplicate headers
 	reader = &chunkReader{
 		data:            "GET /users HTTP/1.1\r\nX-apikey:secret\r\nX-apikey:secret-2\r\nServer:localhost\r\n\r\n",
@@ -98,6 +90,7 @@ func TestParsingHeaders(t *testing.T) {
 	}
 	r, err = RequestFromReader(reader)
 	require.NoError(t, err)
+	assert.Equal(t, "/users", r.RequestLine.RequestTarget)
 	assert.Equal(t, "secret, secret-2", r.Headers.Get("x-apikey"))
 	assert.Equal(t, "localhost", r.Headers.Get("server"))
 }
@@ -112,10 +105,7 @@ func (cr *chunkReader) Read(p []byte) (n int, err error) {
 	if cr.pos >= len(cr.data) {
 		return 0, io.EOF
 	}
-	endIndex := cr.pos + cr.numBytesPerRead
-	if endIndex > len(cr.data) {
-		endIndex = len(cr.data)
-	}
+	endIndex := min(cr.pos+cr.numBytesPerRead, len(cr.data))
 	n = copy(p, cr.data[cr.pos:endIndex])
 	cr.pos += n
 

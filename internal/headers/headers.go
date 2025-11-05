@@ -23,12 +23,18 @@ func (h *Headers) Set(key, val string) {
 	}
 	h.headers[name] = val
 }
+
 func (h *Headers) Get(key string) string {
 	return h.headers[strings.ToLower(key)]
 }
+func (h *Headers) ForEach(cb func(k, v string)) {
+	for k, v := range h.headers {
+		cb(k, v)
+	}
+}
 
-func NewHeaders() *Headers {
-	return &Headers{
+func NewHeaders() Headers {
+	return Headers{
 		headers: make(map[string]string),
 	}
 }

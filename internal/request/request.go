@@ -34,8 +34,23 @@ const crlf = "\r\n"
 func (r *Request) done() bool {
 	return r.state == StateDone
 }
-
 func (r *Request) parse(data []byte) (int, error) {
+	bytesParsed := 0
+	for !r.done() {
+		n, err := r.parseSingle(data[bytesParsed:])
+		if err != nil {
+			return 0, err
+		}
+		if n == 0 {
+			break
+		}
+		bytesParsed += n
+
+	}
+	return bytesParsed, nil
+}
+
+func (r *Request) parseSingle(data []byte) (int, error) {
 	switch r.state {
 	case StateInit:
 		requestLine, n, err := parseRequestLine(data)
@@ -55,9 +70,6 @@ func (r *Request) parse(data []byte) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		if n == 0 {
-			return 0, nil
-		}
 		if done {
 			r.state = StateDone
 		}
@@ -67,19 +79,24 @@ func (r *Request) parse(data []byte) (int, error) {
 	}
 }
 
+func NewRequest() *Request {
+	return &Request{
+		state:   StateInit,
+		Headers: headers.NewHeaders(),
+	}
+}
+
 func RequestFromReader(reader io.Reader) (*Request, error) {
 	buff := make([]byte, 1024)
 	readToIdx := 0
-	req := &Request{
-		state:   StateInit,
-		Headers: *headers.NewHeaders(),
-	}
+	req := NewRequest()
 	for !req.done() {
 		n, err := reader.Read(buff[readToIdx:])
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				req.state = StateDone
-				break
+				if req.state != StateDone {
+					return nil, fmt.Errorf("incomplete request, in state: %d, read n bytes on EOF: %d", req.state, n)
+				}
 			}
 			return nil, err
 		}
@@ -91,7 +108,6 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 		copy(buff, buff[bytesParsed:])
 		readToIdx -= bytesParsed
 	}
-
 	return req, nil
 }
 
