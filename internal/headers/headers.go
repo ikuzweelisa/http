@@ -36,6 +36,9 @@ func (h *Headers) ForEach(cb func(k, v string)) {
 func (h *Headers) ReplaceOrSet(key, val string) {
 	h.headers[strings.ToLower(key)] = val
 }
+func (h *Headers) Delete(name string) {
+	delete(h.headers, strings.ToLower(name))
+}
 
 func NewHeaders() Headers {
 	return Headers{
