@@ -1,4 +1,4 @@
-module learn/http
+module github.com/ikuzweelisa/http
 
 go 1.24.5                            
 

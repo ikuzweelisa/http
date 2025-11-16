@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"learn/http/internal/request"
+	"github.com/ikuzweelisa/http/internal/request"
 	"log"
 	"log/slog"
 	"net"
@@ -24,9 +24,9 @@ func main() {
 			slog.Error("Error", "error", err)
 		}
 		fmt.Printf("Request line:\n")
-		fmt.Printf("- Method: %s\n", request.RequestLine.Method)
-		fmt.Printf("- Target: %s\n", request.RequestLine.RequestTarget)
-		fmt.Printf("- Version: %s\n", request.RequestLine.HttpVersion)
+		fmt.Printf("- Method: %s\n", request.Method)
+		fmt.Printf("- Target: %s\n", request.Target)
+		fmt.Printf("- Version: %s\n", request.HttpVersion)
 		fmt.Printf("Headers:\n")
 		request.Headers.ForEach(func(k, v string) {
 			fmt.Printf("- %s: %s\n", k, v)

@@ -2,20 +2,24 @@ package request
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
-	"learn/http/internal/headers"
+	"github.com/ikuzweelisa/http/internal/headers"
 	"strconv"
 	"strings"
 )
 
 type Request struct {
-	RequestLine RequestLine
 	state       requestState
 	Headers     headers.Headers
 	Body        []byte
 	bodyRead    int
+	ctx         context.Context
+	HttpVersion string
+	Target      string
+	Method      string
 }
 
 type RequestLine struct {
@@ -34,6 +38,20 @@ const (
 )
 
 const crlf = "\r\n"
+
+func (r *Request) Context() context.Context {
+	if r.ctx != nil {
+		return r.ctx
+	}
+	return context.Background()
+}
+func (r *Request) UserAgent() string {
+	v, ok := r.Headers.Get("User-Agent")
+	if !ok {
+		return ""
+	}
+	return v
+}
 
 func (r *Request) done() bool {
 	return r.state == StateDone
@@ -64,7 +82,9 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 		if n == 0 {
 			return 0, nil
 		}
-		r.RequestLine = *requestLine
+		r.Method = requestLine.Method
+		r.Target = requestLine.RequestTarget
+		r.HttpVersion = requestLine.HttpVersion
 		r.state = StateParsingHeaders
 		return n, nil
 	case StateDone:
@@ -109,6 +129,7 @@ func NewRequest() *Request {
 		state:   StateInit,
 		Headers: headers.NewHeaders(),
 		Body:    make([]byte, 0),
+		ctx:     context.Background(),
 	}
 }
 

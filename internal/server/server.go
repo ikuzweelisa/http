@@ -2,8 +2,8 @@ package server
 
 import (
 	"fmt"
-	"learn/http/internal/request"
-	"learn/http/internal/response"
+	"github.com/ikuzweelisa/http/internal/request"
+	"github.com/ikuzweelisa/http/internal/response"
 	"log"
 	"net"
 	"sync/atomic"
@@ -15,7 +15,7 @@ type Server struct {
 	Handler  Handler
 }
 
-type Handler func(w *response.Writer, req *request.Request)
+type Handler func(res *response.Response, req *request.Request)
 
 func (s *Server) closed() bool {
 	return s.isClosed.Load()
@@ -46,20 +46,19 @@ func (s *Server) listen() {
 }
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
-	w := response.NewWritter(conn)
+	res := response.NewResponse(conn)
 
 	r, err := request.RequestFromReader(conn)
 	if err != nil {
 		statusText := response.StatusText(response.StatusBadRequest)
-		headers := response.GetDefaultHeaders()
-		headers.Set("Content-Length", fmt.Sprint(len(statusText)))
-		headers.Set("Content-Type", "text/plain")
-		w.WriteStatusLine(response.StatusBadRequest)
-		w.WriteHeaders(headers)
-		w.WriteBody([]byte(statusText))
+		res.Status(response.StatusBadRequest)
+		res.Headers.Set("Content-Length", fmt.Sprint(len(statusText)))
+		res.Headers.Set("Content-Type", "text/plain")
+		res.Body([]byte(statusText))
+		res.Write()
 		return
 	}
-	s.Handler(w, r)
+	s.Handler(res, r)
 }
 
 func (s *Server) Close() {
