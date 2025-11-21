@@ -1,11 +1,15 @@
 ## HTTP Server
 
-A Minimal and faster `http-parser` and `server` written in `go`
+A Minimal and express-like `http-parser` and `server` written in `go`
 
 ### Installation
 
 ```bash
-https://github.com/ikuzweelisa/http.git
+#clone the repo
+git clone https://github.com/ikuzweelisa/http.git
+```
+```bash
+#deps
 go mod tidy
 ```
 
@@ -15,24 +19,15 @@ go mod tidy
 go test ./... -v --timeout 30s
 ```
 
-### running
-
-```bash
-# Http Server
-go run ./examples/httpserver
-# Tcp Server 
-go run ./examples/tcpserver
-```
-
 ### example
 
 ```go
 package main
 
 import (
-	"learn/http/internal/request"
-	"learn/http/internal/response"
-	"learn/http/internal/server"
+	"github.com/ikuzweelisa/http/internal/request"
+	"github.com/ikuzweelisa/http/internal/response"
+	"github.com/ikuzweelisa/http/internal/server"
 	"log"
 	"os"
 	"os/signal"
@@ -48,17 +43,15 @@ func main() {
 			resp := make(map[string]string)
 			resp["message"] = "Hello world"
 			res.JSON(resp)
-			res.Write()
 			return
 		}
 		resp := make(map[string]string)
 		resp["error"] = "method not allowed"
 		res.Status(response.StatusNotAllowed)
 		res.JSON(resp)
-		res.Write()
 	})
 	if err != nil {
-		log.Panicf("Error starting server: %v", err)
+		log.Fatal("Error starting server", err)
 	}
 	defer s.Close()
 	log.Println("Server started on port", port)
@@ -67,11 +60,13 @@ func main() {
 	<-sigChan
 	log.Println("Server gracefully stopped")
 }
+
 ```
 
 ### Resources
 
 [HTTP Protocol Course](https://www.boot.dev/courses/learn-http-protocol-golang)
+
 [RFC](https://datatracker.ietf.org/doc/html/rfc9112)
 
 ### LICENSE

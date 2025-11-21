@@ -3,8 +3,8 @@ package response
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"github.com/ikuzweelisa/http/internal/headers"
+	"io"
 )
 
 const crsf string = "\r\n"
@@ -16,7 +16,7 @@ const (
 	StatusBadRequest          = 400
 	StatusInternalServerError = 500
 	StatusBadGateway          = 502
-	StatusNotAllowed          =405
+	StatusNotAllowed          = 405
 )
 
 func StatusText(code StatusCode) string {
@@ -47,10 +47,7 @@ func (r *Response) Status(code StatusCode) {
 	r.status = code
 	r.statusText = StatusText(code)
 }
-func (r *Response) Body(p []byte) {
-	r.Headers.ReplaceOrSet("Content-Length", fmt.Sprint(len(p)))
-	r.body = p
-}
+
 func (r *Response) writeStatusLine(statusCode StatusCode) {
 	fmt.Fprintf(r.writter, "HTTP/1.1 %d %s%s", statusCode, StatusText(statusCode), crsf)
 }
@@ -60,15 +57,13 @@ func (r *Response) writeHeaders(headers headers.Headers) {
 	})
 	r.writter.Write([]byte(crsf))
 }
-func (r *Response) writeBody(p []byte) {
-	r.writter.Write(p)
-}
 func (r *Response) JSON(v any) error {
 	p, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
-	r.Body(p)
+	r.Headers.ReplaceOrSet("Content-Type", "application/json")
+	r.Send(p)
 	return nil
 }
 func (r *Response) Redirect(url string, status StatusCode) {
@@ -77,11 +72,12 @@ func (r *Response) Redirect(url string, status StatusCode) {
 	r.writeStatusLine(r.status)
 	r.writeHeaders(r.Headers)
 }
-
-func (r *Response) Write() {
+func (r *Response) Send(p []byte) {
+	r.Headers.ReplaceOrSet("Content-Length", fmt.Sprint(len(p)))
+	r.body = p
 	r.writeStatusLine(r.status)
 	r.writeHeaders(r.Headers)
-	r.writeBody(r.body)
+	r.writter.Write(r.body)
 	r.writeHeaders(r.Trailer)
 }
 

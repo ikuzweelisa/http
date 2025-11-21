@@ -19,17 +19,15 @@ func main() {
 			resp := make(map[string]string)
 			resp["message"] = "Hello world"
 			res.JSON(resp)
-			res.Write()
 			return
 		}
 		resp := make(map[string]string)
 		resp["error"] = "method not allowed"
 		res.Status(response.StatusNotAllowed)
 		res.JSON(resp)
-		res.Write()
 	})
 	if err != nil {
-		log.Panicf("Error starting server: %v", err)
+		log.Fatal("Error starting server", err)
 	}
 	defer s.Close()
 	log.Println("Server started on port", port)

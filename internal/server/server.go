@@ -50,12 +50,9 @@ func (s *Server) handle(conn net.Conn) {
 
 	r, err := request.RequestFromReader(conn)
 	if err != nil {
-		statusText := response.StatusText(response.StatusBadRequest)
-		res.Status(response.StatusBadRequest)
-		res.Headers.Set("Content-Length", fmt.Sprint(len(statusText)))
 		res.Headers.Set("Content-Type", "text/plain")
-		res.Body([]byte(statusText))
-		res.Write()
+		res.Status(response.StatusBadRequest)
+		res.Send([]byte(response.StatusText(response.StatusBadRequest)))
 		return
 	}
 	s.Handler(res, r)

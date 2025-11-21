@@ -5,8 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"github.com/ikuzweelisa/http/internal/headers"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -22,7 +22,7 @@ type Request struct {
 	Method      string
 }
 
-type RequestLine struct {
+type requestLine struct {
 	HttpVersion   string
 	RequestTarget string
 	Method        string
@@ -31,10 +31,10 @@ type RequestLine struct {
 type requestState int
 
 const (
-	StateInit requestState = iota
-	StateDone
-	StateParsingHeaders
-	StateParsingBody
+	stateInit requestState = iota
+	stateDone
+	stateParsingHeaders
+	stateParsingBody
 )
 
 const crlf = "\r\n"
@@ -54,7 +54,7 @@ func (r *Request) UserAgent() string {
 }
 
 func (r *Request) done() bool {
-	return r.state == StateDone
+	return r.state == stateDone
 }
 func (r *Request) parse(data []byte) (int, error) {
 	bytesParsed := 0
@@ -74,7 +74,7 @@ func (r *Request) parse(data []byte) (int, error) {
 
 func (r *Request) parseSingle(data []byte) (int, error) {
 	switch r.state {
-	case StateInit:
+	case stateInit:
 		requestLine, n, err := parseRequestLine(data)
 		if err != nil {
 			return 0, err
@@ -85,23 +85,23 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 		r.Method = requestLine.Method
 		r.Target = requestLine.RequestTarget
 		r.HttpVersion = requestLine.HttpVersion
-		r.state = StateParsingHeaders
+		r.state = stateParsingHeaders
 		return n, nil
-	case StateDone:
+	case stateDone:
 		return 0, fmt.Errorf("error: trying to read in done state")
-	case StateParsingHeaders:
+	case stateParsingHeaders:
 		n, done, err := r.Headers.Parse(data)
 		if err != nil {
 			return 0, err
 		}
 		if done {
-			r.state = StateParsingBody
+			r.state = stateParsingBody
 		}
 		return n, nil
-	case StateParsingBody:
+	case stateParsingBody:
 		contentLenght, ok := r.Headers.Get("Content-Length")
 		if !ok {
-			r.state = StateDone
+			r.state = stateDone
 			return len(data), nil
 		}
 		lenght, err := strconv.Atoi(contentLenght)
@@ -115,7 +115,7 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 			return 0, fmt.Errorf("Content-Length too large")
 		}
 		if r.bodyRead == lenght {
-			r.state = StateDone
+			r.state = stateDone
 		}
 		return len(data), nil
 
@@ -126,7 +126,7 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 
 func NewRequest() *Request {
 	return &Request{
-		state:   StateInit,
+		state:   stateInit,
 		Headers: headers.NewHeaders(),
 		Body:    make([]byte, 0),
 		ctx:     context.Background(),
@@ -141,7 +141,7 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 		n, err := reader.Read(buff[readToIdx:])
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				if req.state != StateDone {
+				if req.state != stateDone {
 					return nil, fmt.Errorf("incomplete request, in state: %d, read n bytes on EOF: %d", req.state, n)
 				}
 			}
@@ -158,7 +158,7 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 	return req, nil
 }
 
-func parseRequestLine(data []byte) (*RequestLine, int, error) {
+func parseRequestLine(data []byte) (*requestLine, int, error) {
 	idx := bytes.Index(data, []byte(crlf))
 	if idx == -1 {
 		return nil, 0, nil
@@ -171,7 +171,7 @@ func parseRequestLine(data []byte) (*RequestLine, int, error) {
 	return requestLine, idx + len(crlf), nil
 }
 
-func requestLineFromString(str string) (*RequestLine, error) {
+func requestLineFromString(str string) (*requestLine, error) {
 	parts := strings.Split(str, " ")
 	if len(parts) != 3 {
 		return nil, fmt.Errorf("poorly formatted request-line: %s", str)
@@ -200,7 +200,7 @@ func requestLineFromString(str string) (*RequestLine, error) {
 		return nil, fmt.Errorf("unrecognized HTTP-version: %s", version)
 	}
 
-	return &RequestLine{
+	return &requestLine{
 		Method:        method,
 		RequestTarget: requestTarget,
 		HttpVersion:   versionParts[1],
