@@ -1,11 +1,10 @@
-package request
+package http
 
 import (
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"github.com/ikuzweelisa/http/internal/headers"
 	"io"
 	"strconv"
 	"strings"
@@ -13,7 +12,7 @@ import (
 
 type Request struct {
 	state       requestState
-	Headers     headers.Headers
+	Headers     Headers
 	Body        []byte
 	bodyRead    int
 	ctx         context.Context
@@ -32,12 +31,12 @@ type requestState int
 
 const (
 	stateInit requestState = iota
-	stateDone
 	stateParsingHeaders
 	stateParsingBody
+	stateDone
 )
 
-const crlf = "\r\n"
+const crlf string = "\r\n"
 
 func (r *Request) Context() context.Context {
 	if r.ctx != nil {
@@ -90,7 +89,7 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 	case stateDone:
 		return 0, fmt.Errorf("error: trying to read in done state")
 	case stateParsingHeaders:
-		n, done, err := r.Headers.Parse(data)
+		n, done, err := r.Headers.parse(data)
 		if err != nil {
 			return 0, err
 		}
@@ -124,19 +123,19 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 	}
 }
 
-func NewRequest() *Request {
+func newRequest() *Request {
 	return &Request{
 		state:   stateInit,
-		Headers: headers.NewHeaders(),
+		Headers: newHeaders(),
 		Body:    make([]byte, 0),
 		ctx:     context.Background(),
 	}
 }
 
-func RequestFromReader(reader io.Reader) (*Request, error) {
+func requestFromReader(reader io.Reader) (*Request, error) {
 	buff := make([]byte, 1024)
 	readToIdx := 0
-	req := NewRequest()
+	req := newRequest()
 	for !req.done() {
 		n, err := reader.Read(buff[readToIdx:])
 		if err != nil {

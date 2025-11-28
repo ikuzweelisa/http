@@ -1,4 +1,4 @@
-package headers
+package http
 
 import (
 	"testing"
@@ -9,9 +9,9 @@ import (
 
 func TestHeadersParse(t *testing.T) {
 	// Test: Valid single header
-	headers := NewHeaders()
+	headers := newHeaders()
 	data := []byte("Host: localhost:42069\r\n\r\n")
-	n, done, err := headers.Parse(data)
+	n, done, err := headers.parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
 	v, ok := headers.Get("Host")
@@ -20,9 +20,9 @@ func TestHeadersParse(t *testing.T) {
 	assert.Equal(t, 23, n)
 	assert.False(t, done)
 
-	headers = NewHeaders()
+	headers = newHeaders()
 	data = []byte("Content-Type: application/json \r\n\r\n")
-	_, done, err = headers.Parse(data)
+	_, done, err = headers.parse(data)
 	require.NoError(t, err)
 	v, ok = headers.Get("content-type")
 	assert.Equal(t, "application/json", v)
@@ -30,9 +30,9 @@ func TestHeadersParse(t *testing.T) {
 	assert.False(t, done)
 
 	// Test: Valid single header with extra whitespace
-	headers = NewHeaders()
+	headers = newHeaders()
 	data = []byte("       Host: localhost:42069                           \r\n\r\n")
-	n, done, err = headers.Parse(data)
+	n, done, err = headers.parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
 	v, ok = headers.Get("Host")
@@ -42,9 +42,9 @@ func TestHeadersParse(t *testing.T) {
 	assert.False(t, done)
 
 	// Test: Valid done
-	headers = NewHeaders()
+	headers = newHeaders()
 	data = []byte("\r\n a bunch of other stuff")
-	n, done, err = headers.Parse(data)
+	n, done, err = headers.parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers.headers)
 	assert.Empty(t, headers.headers)
@@ -52,23 +52,23 @@ func TestHeadersParse(t *testing.T) {
 	assert.True(t, done)
 
 	// Test: Invalid spacing header
-	headers = NewHeaders()
+	headers = newHeaders()
 	data = []byte("       Host : localhost:42069       \r\n\r\n")
-	n, done, err = headers.Parse(data)
+	n, done, err = headers.parse(data)
 	require.Error(t, err)
 	assert.Equal(t, 0, n)
 	assert.False(t, done)
 	// Testing header with invalid token
 
-	headers = NewHeaders()
+	headers = newHeaders()
 	data = []byte("H©st: localhost:42069\r\n\r\n")
-	n, done, err = headers.Parse(data)
+	n, done, err = headers.parse(data)
 	require.Error(t, err)
 	assert.Equal(t, 0, n)
 	assert.False(t, done)
 
 	// Testing Multiple values
-	headers = NewHeaders()
+	headers = newHeaders()
 	headers.Set("Host", "localhost:3000")
 	headers.Set("Host", "localhost:5000")
 	headers.Set("Host", "localhost:8080")

@@ -1,4 +1,4 @@
-package headers
+package http
 
 import (
 	"bytes"
@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-const crlf = "\r\n"
 
 const acceptedRegex = "^[!#$%&'*+\\-.^_`|~0-9a-zA-Z]+$"
 
@@ -33,20 +32,20 @@ func (h *Headers) ForEach(cb func(k, v string)) {
 		cb(k, v)
 	}
 }
-func (h *Headers) ReplaceOrSet(key, val string) {
+func (h *Headers) replaceOrSet(key, val string) {
 	h.headers[strings.ToLower(key)] = val
 }
 func (h *Headers) Delete(name string) {
 	delete(h.headers, strings.ToLower(name))
 }
 
-func NewHeaders() Headers {
+func newHeaders() Headers {
 	return Headers{
 		headers: make(map[string]string),
 	}
 }
 
-func (h Headers) Parse(data []byte) (n int, done bool, err error) {
+func (h Headers) parse(data []byte) (n int, done bool, err error) {
 	idx := bytes.Index(data, []byte(crlf))
 	if idx == -1 {
 		return 0, false, nil

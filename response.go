@@ -1,9 +1,8 @@
-package response
+package http
 
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/ikuzweelisa/http/internal/headers"
 	"io"
 )
 
@@ -19,7 +18,7 @@ const (
 	StatusNotAllowed          = 405
 )
 
-func StatusText(code StatusCode) string {
+func statusText(code StatusCode) string {
 	switch code {
 	case StatusBadRequest:
 		return "Bad Request"
@@ -38,20 +37,20 @@ type Response struct {
 	status     StatusCode
 	statusText string
 	body       []byte
-	Headers    headers.Headers
-	Trailer    headers.Headers
+	Headers    Headers
+	Trailer    Headers
 	writter    io.Writer
 }
 
 func (r *Response) Status(code StatusCode) {
 	r.status = code
-	r.statusText = StatusText(code)
+	r.statusText = statusText(code)
 }
 
 func (r *Response) writeStatusLine(statusCode StatusCode) {
-	fmt.Fprintf(r.writter, "HTTP/1.1 %d %s%s", statusCode, StatusText(statusCode), crsf)
+	fmt.Fprintf(r.writter, "HTTP/1.1 %d %s%s", statusCode, r.statusText, crsf)
 }
-func (r *Response) writeHeaders(headers headers.Headers) {
+func (r *Response) writeHeaders(headers Headers) {
 	headers.ForEach(func(k, v string) {
 		fmt.Fprintf(r.writter, "%s: %s%s", k, v, crsf)
 	})
@@ -62,7 +61,7 @@ func (r *Response) JSON(v any) error {
 	if err != nil {
 		return err
 	}
-	r.Headers.ReplaceOrSet("Content-Type", "application/json")
+	r.Headers.replaceOrSet("Content-Type", "application/json")
 	r.Send(p)
 	return nil
 }
@@ -73,7 +72,7 @@ func (r *Response) Redirect(url string, status StatusCode) {
 	r.writeHeaders(r.Headers)
 }
 func (r *Response) Send(p []byte) {
-	r.Headers.ReplaceOrSet("Content-Length", fmt.Sprint(len(p)))
+	r.Headers.replaceOrSet("Content-Length", fmt.Sprint(len(p)))
 	r.body = p
 	r.writeStatusLine(r.status)
 	r.writeHeaders(r.Headers)
@@ -85,14 +84,14 @@ func NewResponse(w io.Writer) *Response {
 	return &Response{
 		writter:    w,
 		status:     StatusOK,
-		statusText: StatusText(StatusOK),
+		statusText: statusText(StatusOK),
 		Headers:    GetDefaultHeaders(),
 		body:       make([]byte, 0),
 	}
 }
 
-func GetDefaultHeaders() headers.Headers {
-	headers := headers.NewHeaders()
+func GetDefaultHeaders() Headers {
+	headers := newHeaders()
 	headers.Set("Connection", "close")
 	return headers
 }
