@@ -1,6 +1,9 @@
+
 ## HTTP Server
 
 A Minimal and express-like `http-parser` and `server` written in `go`
+
+> **WARNING**: This package is not intended for any production use.
 
 ### Installation
 
@@ -26,7 +29,6 @@ func main() {
 	s := server.NewServer(func(res *response.Response, req *request.Request) {
 		resp := make(map[string]string)
 		if req.Target == "/" && req.Method == "GET" {
-			res.Status(response.StatusOK)
 			resp["message"] = "Hello world"
 			res.JSON(resp)
 			return
